@@ -177,7 +177,7 @@ def sitemap():
     finally:
         conn.close()
 
-    base = "https://foxsitechat.onrender.com"
+    base = BASE_URL
     today = date.today().isoformat()
 
     from database import get_conn as _gc, DB_PATH as _dbp
@@ -191,12 +191,19 @@ def sitemap():
     urls = [
         f"  <url><loc>{base}/</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>",
     ]
+    # Páginas de cidade SEO
+    for cidade_slug in _FILIAIS_SEO:
+        urls.append(f"  <url><loc>{base}/cidade/{cidade_slug}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>")
+    # Páginas de medida SEO (top 200)
+    for medida in medidas[:200]:
+        medida_slug = medida.replace("/", "-").replace(" ", "-")
+        urls.append(f"  <url><loc>{base}/pneu/{medida_slug}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>")
     for filial in filiais_slugs:
-        urls.append(f"  <url><loc>{base}/?filial={filial}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>")
+        urls.append(f"  <url><loc>{base}/?filial={filial}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>")
     for medida in medidas:
         import urllib.parse
         slug = urllib.parse.quote(medida, safe="")
-        urls.append(f"  <url><loc>{base}/?medida={slug}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>0.7</priority></url>")
+        urls.append(f"  <url><loc>{base}/?medida={slug}</loc><lastmod>{today}</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>")
 
     xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
@@ -207,6 +214,362 @@ def sitemap():
 
     from fastapi.responses import Response
     return Response(content=xml, media_type="application/xml")
+
+
+# ---------------------------------------------------------------------------
+# SEO — dados fixos das filiais
+# ---------------------------------------------------------------------------
+BASE_URL = os.environ.get("FOX_BASE_URL", "https://foxsitechat.onrender.com")
+
+_FILIAIS_SEO = {
+    "manaus": {
+        "cidade": "Manaus", "uf": "AM",
+        "codigos": ["MATRIZ"],
+        "lojas": [{"nome": "Fox Pneus Manaus", "endereco": "Av. Tarumã, 700", "telefone": "(92) 3622-7777", "whatsapp": "5592362277777"}],
+        "lat": -3.1190, "lng": -60.0217,
+    },
+    "porto-velho": {
+        "cidade": "Porto Velho", "uf": "RO",
+        "codigos": ["C.AUTO PVH", "PVH-JT", "NACOES-UNIDAS", "RECAPAGEM"],
+        "lojas": [
+            {"nome": "Fox Pneus PVH — Centro Auto", "endereco": "Av. Lauro Sodré, s/n", "telefone": "(69) 3217-3040", "whatsapp": "5569321730400"},
+            {"nome": "Fox Pneus PVH — JT", "endereco": "Rua JT, Porto Velho", "telefone": "(69) 3217-3040", "whatsapp": "5569321730400"},
+            {"nome": "Fox Pneus Nações Unidas", "endereco": "Av. Nações Unidas, Porto Velho", "telefone": "(69) 3217-3040", "whatsapp": "5569321730400"},
+            {"nome": "Fox Pneus Recapagem", "endereco": "Porto Velho", "telefone": "(69) 3217-3040", "whatsapp": "5569321730400"},
+        ],
+        "lat": -8.7612, "lng": -63.9004,
+    },
+    "ariquemes": {
+        "cidade": "Ariquemes", "uf": "RO",
+        "codigos": ["ARIQUEMES"],
+        "lojas": [{"nome": "Fox Pneus Ariquemes", "endereco": "Av. Canaã, 1717", "telefone": "(69) 3535-3270", "whatsapp": "5569353532700"}],
+        "lat": -9.9122, "lng": -63.0338,
+    },
+    "ji-parana": {
+        "cidade": "Ji-Paraná", "uf": "RO",
+        "codigos": ["JI-PARANA"],
+        "lojas": [{"nome": "Fox Pneus Ji-Paraná", "endereco": "Av. Transcontinental, 2444", "telefone": "(69) 3422-2711", "whatsapp": "5569342227110"}],
+        "lat": -10.8824, "lng": -61.9469,
+    },
+    "cacoal": {
+        "cidade": "Cacoal", "uf": "RO",
+        "codigos": ["CACOAL"],
+        "lojas": [{"nome": "Fox Pneus Cacoal", "endereco": "Av. Castelo Branco, 19558", "telefone": "(69) 3441-2384", "whatsapp": "5569344123840"}],
+        "lat": -11.4358, "lng": -61.4474,
+    },
+    "vilhena": {
+        "cidade": "Vilhena", "uf": "RO",
+        "codigos": ["C.AUTO VLH", "VLH-CC"],
+        "lojas": [
+            {"nome": "Fox Pneus Vilhena — Centro Auto", "endereco": "Av. Marechal Rondon, 3224", "telefone": "(69) 3321-4155", "whatsapp": "5569332141550"},
+            {"nome": "Fox Pneus Vilhena — CC", "endereco": "Av. Marechal Rondon, Vilhena", "telefone": "(69) 3321-4155", "whatsapp": "5569332141550"},
+        ],
+        "lat": -12.7406, "lng": -60.1458,
+    },
+    "parintins": {
+        "cidade": "Parintins", "uf": "AM",
+        "codigos": ["PARINTINS"],
+        "lojas": [{"nome": "Fox Pneus Parintins", "endereco": "Parintins, AM", "telefone": "a confirmar", "whatsapp": "5592362277777"}],
+        "lat": -2.6270, "lng": -56.7358,
+    },
+    "xapuri": {
+        "cidade": "Xapuri", "uf": "AC",
+        "codigos": ["XAPURI"],
+        "lojas": [{"nome": "Fox Pneus Xapuri", "endereco": "Xapuri, AC", "telefone": "a confirmar", "whatsapp": "5568322122710"}],
+        "lat": -10.6512, "lng": -68.5017,
+    },
+    "rio-branco": {
+        "cidade": "Rio Branco", "uf": "AC",
+        "codigos": ["RIO-BRANCO"],
+        "lojas": [{"nome": "Fox Pneus Rio Branco", "endereco": "Via Chico Mendes, 1473", "telefone": "(68) 3221-2271", "whatsapp": "5568322122710"}],
+        "lat": -9.9754, "lng": -67.8249,
+    },
+}
+
+import logging as _logging
+_log_seo = _logging.getLogger(__name__)
+
+
+def _seo_error_page(title: str, msg: str) -> str:
+    return f"""<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+<title>{title} | Fox Pneus</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{{background:#0f172a;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}}
+.box{{text-align:center;padding:2rem}}.logo{{color:#dc2626;font-size:2rem;font-weight:700}}a{{color:#dc2626}}</style>
+</head><body><div class="box"><div class="logo">Fox Pneus</div>
+<h1>{title}</h1><p>{msg}</p><a href="/">← Ver estoque completo</a></div></body></html>"""
+
+
+@app.get("/cidade/{slug}", include_in_schema=False)
+def pagina_cidade(slug: str):
+    """Página SEO por cidade."""
+    from fastapi.responses import HTMLResponse
+    info = _FILIAIS_SEO.get(slug)
+    if not info:
+        _log_seo.warning("cidade não encontrada: %s", slug)
+        return HTMLResponse(_seo_error_page("Cidade não encontrada", f"Não temos filial cadastrada para '{slug}'."), status_code=404)
+
+    cidade = info["cidade"]
+    uf = info["uf"]
+    codigos = info["codigos"]
+    lojas = info["lojas"]
+
+    conn = get_conn(DB_PATH)
+    try:
+        placeholders = ",".join("?" * len(codigos))
+        cur = conn.execute(f"""
+            SELECT DISTINCT p.medida, SUM(e.qtd) as total
+            FROM produto p
+            JOIN estoque e ON e.cod_item = p.cod_item
+            JOIN filial f ON f.codigo = e.filial_codigo
+            WHERE f.codigo IN ({placeholders})
+              AND e.qtd > 0
+              AND p.medida IS NOT NULL
+              AND p.ativo = 1
+              AND e.data_extracao = (SELECT MAX(data_extracao) FROM estoque)
+            GROUP BY p.medida
+            ORDER BY total DESC
+            LIMIT 200
+        """, codigos)
+        medidas = cur.fetchall()
+        n_produtos = sum(r[1] for r in medidas)
+    except Exception as exc:
+        _log_seo.error("erro query cidade %s: %s", slug, exc)
+        medidas = []
+        n_produtos = 0
+    finally:
+        conn.close()
+
+    loja_principal = lojas[0]
+    schema_lojas = []
+    for l in lojas:
+        schema_lojas.append(f"""{{
+  "@type": "LocalBusiness",
+  "name": "{l['nome']}",
+  "address": {{"@type":"PostalAddress","streetAddress":"{l['endereco']}","addressLocality":"{cidade}","addressRegion":"{uf}","addressCountry":"BR"}},
+  "telephone": "{l['telefone']}",
+  "geo": {{"@type":"GeoCoordinates","latitude":{info['lat']},"longitude":{info['lng']}}},
+  "url": "{BASE_URL}/cidade/{slug}"
+}}""")
+    schema_json = "[" + ",".join(schema_lojas) + "]" if len(schema_lojas) > 1 else schema_lojas[0]
+
+    medidas_html = ""
+    for medida, qtd in medidas:
+        import urllib.parse
+        slug_medida = medida.replace("/", "-").replace(" ", "-")
+        medidas_html += f'<a class="chip" href="{BASE_URL}/pneu/{slug_medida}">{medida} <span>({qtd})</span></a>\n'
+
+    lojas_html = ""
+    for l in lojas:
+        lojas_html += f"""<div class="loja-card">
+  <strong>{l['nome']}</strong>
+  <p>{l['endereco']}</p>
+  <p>Tel: {l['telefone']}</p>
+  <a class="btn-wa" href="https://wa.me/{l['whatsapp']}?text=Olá%2C%20quero%20uma%20cotação%20de%20pneus%20em%20{cidade}" target="_blank" rel="noopener">WhatsApp</a>
+</div>
+"""
+
+    codigos_param = "&".join(f"filial={c}" for c in codigos)
+    html = f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pneus em {cidade} {uf} | Fox Pneus</title>
+<meta name="description" content="Compre pneus em {cidade} com estoque em tempo real. Fox Pneus {cidade}: {n_produtos} produtos disponíveis. Atendimento por WhatsApp.">
+<meta property="og:title" content="Pneus em {cidade} {uf} | Fox Pneus">
+<meta property="og:description" content="Fox Pneus {cidade} — {n_produtos} produtos em estoque. Peça cotação pelo WhatsApp.">
+<meta property="og:url" content="{BASE_URL}/cidade/{slug}">
+<link rel="canonical" href="{BASE_URL}/cidade/{slug}">
+<script type="application/ld+json">{schema_json}</script>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#0f172a;color:#f8fafc;font-family:'Segoe UI',sans-serif;line-height:1.6}}
+header{{background:#0f172a;border-bottom:2px solid #dc2626;padding:1rem 2rem;display:flex;align-items:center;gap:1rem}}
+.logo{{color:#dc2626;font-size:1.5rem;font-weight:800;text-decoration:none}}
+main{{max-width:900px;margin:2rem auto;padding:0 1rem}}
+h1{{font-size:1.8rem;margin-bottom:.5rem}}
+.subtitle{{color:#94a3b8;margin-bottom:2rem}}
+h2{{color:#dc2626;margin:1.5rem 0 .75rem}}
+.chips{{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1.5rem}}
+.chip{{background:#1e293b;border:1px solid #334155;border-radius:6px;padding:.35rem .7rem;font-size:.85rem;text-decoration:none;color:#f8fafc;transition:background .15s}}
+.chip:hover{{background:#dc2626}}
+.chip span{{color:#94a3b8;font-size:.75rem}}
+.loja-card{{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:1rem;margin-bottom:1rem}}
+.loja-card p{{color:#94a3b8;font-size:.9rem;margin:.25rem 0}}
+.btn-wa{{display:inline-block;margin-top:.5rem;background:#25d366;color:#fff;padding:.4rem .9rem;border-radius:6px;text-decoration:none;font-size:.85rem;font-weight:600}}
+.btn-estoque{{display:inline-block;margin-top:1rem;background:#dc2626;color:#fff;padding:.6rem 1.4rem;border-radius:8px;text-decoration:none;font-weight:700}}
+footer{{text-align:center;padding:2rem;color:#475569;font-size:.8rem;border-top:1px solid #1e293b;margin-top:3rem}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">🦊 Fox Pneus</a><span style="color:#94a3b8">— {cidade}, {uf}</span></header>
+<main>
+<h1>Pneus em {cidade}, {uf}</h1>
+<p class="subtitle">{n_produtos} produtos disponíveis em estoque · Atendimento por WhatsApp</p>
+
+<h2>Nossas Lojas em {cidade}</h2>
+{lojas_html}
+
+<a class="btn-estoque" href="/?{codigos_param}">Ver estoque completo ›</a>
+
+<h2>Medidas disponíveis em {cidade}</h2>
+<div class="chips">
+{medidas_html if medidas_html else '<p style="color:#94a3b8">Nenhuma medida com estoque no momento.</p>'}
+</div>
+</main>
+<footer>Fox Pneus &copy; {date.today().year} · <a href="/sitemap.xml" style="color:#dc2626">Sitemap</a></footer>
+</body>
+</html>"""
+    return HTMLResponse(html)
+
+
+@app.get("/pneu/{medida_slug}", include_in_schema=False)
+def pagina_medida(medida_slug: str):
+    """Página SEO por medida de pneu."""
+    from fastapi.responses import HTMLResponse
+    # Converte slug de volta para medida: 185-65R15 → 185/65R15
+    medida = medida_slug.replace("-", "/", 1)  # só primeira ocorrência (antes de R)
+    # Se ainda tiver hífen após R, corrigir: 185/65-R15 é errado
+    # Formato esperado: NNN/NNRNN — slug NNN-NNRNN
+    # Lógica: substituir primeiro hífen por /
+    if "/" not in medida:
+        medida = medida_slug  # fallback literal
+
+    conn = get_conn(DB_PATH)
+    try:
+        cur = conn.execute("""
+            SELECT f.codigo, f.nome_display, f.uf, SUM(e.qtd) as total
+            FROM produto p
+            JOIN estoque e ON e.cod_item = p.cod_item
+            JOIN filial f ON f.codigo = e.filial_codigo
+            WHERE p.medida = ?
+              AND e.qtd > 0
+              AND p.ativo = 1
+              AND e.data_extracao = (SELECT MAX(data_extracao) FROM estoque)
+            GROUP BY f.codigo
+            ORDER BY total DESC
+        """, (medida,))
+        filiais_estoque = cur.fetchall()
+
+        if not filiais_estoque:
+            # tenta busca com o slug literal (talvez a medida tenha formato diferente)
+            cur2 = conn.execute("""
+                SELECT DISTINCT p.medida FROM produto p WHERE p.medida LIKE ? AND p.ativo=1 LIMIT 1
+            """, (medida.replace("/", "%") + "%",))
+            row = cur2.fetchone()
+            if row:
+                medida = row[0]
+                cur3 = conn.execute("""
+                    SELECT f.codigo, f.nome_display, f.uf, SUM(e.qtd) as total
+                    FROM produto p
+                    JOIN estoque e ON e.cod_item = p.cod_item
+                    JOIN filial f ON f.codigo = e.filial_codigo
+                    WHERE p.medida = ?
+                      AND e.qtd > 0
+                      AND p.ativo = 1
+                      AND e.data_extracao = (SELECT MAX(data_extracao) FROM estoque)
+                    GROUP BY f.codigo
+                    ORDER BY total DESC
+                """, (medida,))
+                filiais_estoque = cur3.fetchall()
+
+        cur_p = conn.execute("""
+            SELECT DISTINCT p.marca, p.modelo FROM produto p
+            WHERE p.medida = ? AND p.ativo = 1 LIMIT 10
+        """, (medida,))
+        marcas_modelos = cur_p.fetchall()
+    except Exception as exc:
+        _log_seo.error("erro query medida %s: %s", medida_slug, exc)
+        filiais_estoque = []
+        marcas_modelos = []
+    finally:
+        conn.close()
+
+    if not filiais_estoque:
+        return HTMLResponse(_seo_error_page("Medida não encontrada", f"Não encontramos estoque para o pneu {medida}."), status_code=404)
+
+    total_unidades = sum(r[3] for r in filiais_estoque)
+    cidades_txt = ", ".join({r[2] for r in filiais_estoque})
+    marcas_txt = ", ".join({r[0] for r in marcas_modelos if r[0]}) or "diversas marcas"
+
+    schema = f"""{{
+  "@type": "Product",
+  "@context": "https://schema.org",
+  "name": "Pneu {medida}",
+  "description": "Pneu {medida} disponível na Fox Pneus em {cidades_txt}",
+  "brand": {{"@type": "Brand", "name": "Fox Pneus"}},
+  "offers": {{
+    "@type": "AggregateOffer",
+    "availability": "https://schema.org/InStock",
+    "offerCount": "{total_unidades}",
+    "seller": {{"@type": "Organization", "name": "Fox Pneus"}}
+  }}
+}}"""
+
+    filiais_html = ""
+    for codigo, nome, uf, qtd in filiais_estoque:
+        # Encontrar slug da cidade para link
+        cidade_slug = None
+        for cs, ci in _FILIAIS_SEO.items():
+            if codigo in ci["codigos"]:
+                cidade_slug = cs
+                break
+        link_cidade = f'<a href="{BASE_URL}/cidade/{cidade_slug}" style="color:#dc2626">{nome}</a>' if cidade_slug else nome
+        filiais_html += f"""<div class="filial-row">
+  <span class="filial-nome">{link_cidade} <small>({uf})</small></span>
+  <span class="filial-qtd">{qtd} un.</span>
+</div>
+"""
+
+    wa_msg = f"Olá%2C%20quero%20orçamento%20do%20pneu%20{medida.replace('/', '%2F')}"
+    html = f"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pneu {medida} | Estoque Fox Pneus RO AM AC</title>
+<meta name="description" content="Pneu {medida} disponível na Fox Pneus. Estoque em Porto Velho, Manaus, Ariquemes e mais cidades. Peça cotação pelo WhatsApp.">
+<meta property="og:title" content="Pneu {medida} | Fox Pneus">
+<meta property="og:url" content="{BASE_URL}/pneu/{medida_slug}">
+<link rel="canonical" href="{BASE_URL}/pneu/{medida_slug}">
+<script type="application/ld+json">{schema}</script>
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{background:#0f172a;color:#f8fafc;font-family:'Segoe UI',sans-serif;line-height:1.6}}
+header{{background:#0f172a;border-bottom:2px solid #dc2626;padding:1rem 2rem;display:flex;align-items:center;gap:1rem}}
+.logo{{color:#dc2626;font-size:1.5rem;font-weight:800;text-decoration:none}}
+main{{max-width:800px;margin:2rem auto;padding:0 1rem}}
+h1{{font-size:1.9rem;margin-bottom:.4rem}}
+.subtitle{{color:#94a3b8;margin-bottom:2rem}}
+h2{{color:#dc2626;margin:1.5rem 0 .75rem}}
+.filial-row{{display:flex;justify-content:space-between;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:6px;padding:.6rem 1rem;margin-bottom:.5rem}}
+.filial-nome{{font-size:.95rem}}
+.filial-qtd{{background:#dc2626;color:#fff;padding:.2rem .6rem;border-radius:4px;font-size:.8rem;font-weight:700}}
+.btn-wa{{display:inline-block;margin-top:1.5rem;background:#25d366;color:#fff;padding:.7rem 1.6rem;border-radius:8px;text-decoration:none;font-weight:700;font-size:1rem}}
+.btn-estoque{{display:inline-block;margin-top:.75rem;background:#dc2626;color:#fff;padding:.6rem 1.4rem;border-radius:8px;text-decoration:none;font-weight:700;margin-left:.5rem}}
+.tags{{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}}
+.tag{{background:#1e293b;border:1px solid #334155;border-radius:4px;padding:.2rem .6rem;font-size:.8rem;color:#94a3b8}}
+footer{{text-align:center;padding:2rem;color:#475569;font-size:.8rem;border-top:1px solid #1e293b;margin-top:3rem}}
+</style>
+</head>
+<body>
+<header><a class="logo" href="/">🦊 Fox Pneus</a><span style="color:#94a3b8">— Pneu {medida}</span></header>
+<main>
+<h1>Pneu {medida}</h1>
+<p class="subtitle">{total_unidades} unidades em estoque · {len(filiais_estoque)} filial(is) · Marcas: {marcas_txt}</p>
+
+<h2>Filiais com estoque</h2>
+{filiais_html}
+
+<a class="btn-wa" href="https://wa.me/5569321730400?text={wa_msg}" target="_blank" rel="noopener">Pedir cotação via WhatsApp</a>
+<a class="btn-estoque" href="/?medida={medida.replace('/', '%2F')}">Ver no catálogo ›</a>
+</main>
+<footer>Fox Pneus &copy; {date.today().year} · <a href="/sitemap.xml" style="color:#dc2626">Sitemap</a></footer>
+</body>
+</html>"""
+    return HTMLResponse(html)
+
 
 @app.get("/privacidade", include_in_schema=False)
 def privacidade():
