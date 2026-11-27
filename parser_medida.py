@@ -257,7 +257,10 @@ def parse_item(nome: str) -> dict:
         larg, perf, aro_s = int(m.group(1)), int(m.group(2)), float(m.group(3))
         # Diferencia 185/65R15 (car) de 295/80R22.5 (truck)
         # Pneus SUV/luxo chegam até aro 24 (Range Rover, BMW, etc.)
-        if aro_s <= 24 and larg >= 295:
+        # Aro fracionário (22.5, 17.5) é sempre caminhão — nunca carro/SUV
+        if aro_s != int(aro_s):
+            pass  # aro fracionário (22.5, 17.5) → truck
+        elif aro_s <= 24 and larg >= 295:
             pass  # cai no próximo bloco (truck)
         elif aro_s <= 24 and larg <= 285:
             medida = f"{larg}/{perf}R{m.group(3)}"
@@ -574,6 +577,10 @@ CASOS_TESTE = [
     ("275/35R21 LISO 103Y XL",                           "275/35R21",  "suv",        "liso"),
     ("255/45R22 LISO 107Y XL",                           "255/45R22",  "suv",        "liso"),
     ("285/35R24 LISO ULTRA HIGH PERF 108W",              "285/35R24",  "suv",        "liso"),
+    # Aro fracionário (22.5) → sempre truck (não SUV)
+    ("275/80R22.5 LISO MISTO DR877 16PR 149/146M",       "275/80R22.5","truck",      "liso"),
+    ("295/80R22.5 BOR ROD FD663 II 16M",                 "295/80R22.5","truck",      "borrachudo"),
+    ("13R22.5 TG01 TL 156/150K",                         "13R22.5",   "truck",       None),
 ]
 
 
