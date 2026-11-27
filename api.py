@@ -784,6 +784,7 @@ def listar_medidas(
 def buscar_produtos(
     medida: Optional[str]    = Query(None, description="ex: 185/65R15"),
     categoria: Optional[str] = Query(None, description="car | truck | agricola | industrial | camara"),
+    tipo_banda: Optional[str] = Query(None, description="borrachudo | liso | misto"),
     marca: Optional[str]     = Query(None),
     filial: Optional[str]    = Query(None, description="MATRIZ | ARIQUEMES | ..."),
     com_estoque: bool        = Query(True, description="apenas produtos com estoque > 0"),
@@ -816,6 +817,9 @@ def buscar_produtos(
     if categoria:
         where.append("p.categoria = ?")
         params.append(categoria.lower())
+    if tipo_banda:
+        where.append("p.tipo_banda = ?")
+        params.append(tipo_banda.lower())
     if marca:
         where.append("p.marca LIKE ?")
         params.append(f"%{marca.upper()}%")

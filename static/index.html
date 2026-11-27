@@ -1516,6 +1516,8 @@ function foxApp() {
     async pesquisar() {
       this.acAberto = false;
       if (!this.busca.medida.trim()) return;
+      this.filtros.categoria = '';
+      this.filtros.banda = '';
       this.loading = true;
       this.pesquisado = true;
       this.paginaAtual = 0;
@@ -1599,13 +1601,46 @@ function foxApp() {
       this.resultadosFiltrados = r;
     },
 
-    toggleCategoria(val) {
-      this.filtros.categoria = this.filtros.categoria === val ? '' : val;
-      this.aplicarFiltros();
+    async _buscarPorFiltro() {
+      this.loading = true;
+      this.pesquisado = true;
+      this.paginaAtual = 0;
+      let url = `${API}/busca?com_estoque=true&limite=${this.LIMITE}`;
+      if (this.busca.medida.trim()) url += `&medida=${encodeURIComponent(this.busca.medida.trim().toUpperCase())}`;
+      if (this.filtros.categoria) url += `&categoria=${encodeURIComponent(this.filtros.categoria)}`;
+      if (this.filtros.banda) url += `&tipo_banda=${encodeURIComponent(this.filtros.banda)}`;
+      if (this.busca.filial) url += `&filial=${encodeURIComponent(this.busca.filial)}`;
+      const labels = [];
+      if (this.filtros.categoria) {
+        const c = this.categorias.find(c => c.val === this.filtros.categoria);
+        if (c) labels.push(c.label);
+      }
+      if (this.filtros.banda) labels.push(this.filtros.banda);
+      if (this.busca.medida.trim()) labels.push(this.busca.medida.trim().toUpperCase());
+      this.buscaDesc = labels.join(' · ') || 'todos';
+      try {
+        const r = await fetch(url);
+        const d = await r.json();
+        this.resultados = await this.enriquecerFiliais(d.produtos || d);
+        this.temMais = (d.produtos || d).length >= this.LIMITE;
+      } catch {
+        this.resultados = [];
+      }
+      this.resultadosFiltrados = [...this.resultados];
+      this.loading = false;
+      this.$nextTick(() => {
+        const el = document.getElementById('resultados-section');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     },
-    toggleBanda(val) {
+
+    async toggleCategoria(val) {
+      this.filtros.categoria = this.filtros.categoria === val ? '' : val;
+      await this._buscarPorFiltro();
+    },
+    async toggleBanda(val) {
       this.filtros.banda = this.filtros.banda === val ? '' : val;
-      this.aplicarFiltros();
+      await this._buscarPorFiltro();
     },
 
     async carregarMais() {
