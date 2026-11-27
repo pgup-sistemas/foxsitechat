@@ -447,6 +447,9 @@ h1 em{font-style:normal;color:var(--red)}
 }
 .chip:hover{border-color:var(--red);color:var(--fg)}
 .chip.on{border-color:var(--red);background:var(--red-gl);color:var(--red);font-weight:600}
+.chip.dim{opacity:.35;cursor:default}
+.chip.dim:hover{border-color:var(--bdr);color:var(--fg2)}
+.chip .chip-count{font-size:11px;background:rgba(255,255,255,.12);border-radius:9px;padding:1px 6px;margin-left:2px}
 
 /* Results */
 .rw{max-width:960px;margin:0 auto;padding-bottom:100px}
@@ -945,12 +948,23 @@ h1 em{font-style:normal;color:var(--red)}
 <div class="rw" id="resultados-section" style="min-height:200px;scroll-margin-top:60px">
   <div class="filters" x-show="resultados.length||loading" x-cloak>
     <span class="flbl">Categoria</span>
-    <template x-for="c in categorias" :key="c.val">
-      <button class="chip" :class="{on:filtros.categoria===c.val}" @click="toggleCategoria(c.val)" x-text="c.label"></button>
+    <template x-for="c in categoriasComCount" :key="c.val">
+      <button class="chip"
+        :class="{on: filtros.categoria===c.val, dim: resultados.length>0 && c.count===0 && filtros.categoria!==c.val}"
+        @click="toggleCategoria(c.val)">
+        <span x-text="c.label"></span>
+        <span class="chip-count" x-show="resultados.length>0 && c.count>0" x-text="c.count"></span>
+      </button>
     </template>
     <span class="flbl" style="margin-left:8px">Banda</span>
-    <button class="chip" :class="{on:filtros.banda==='borrachudo'}" @click="toggleBanda('borrachudo')">Borrachudo</button>
-    <button class="chip" :class="{on:filtros.banda==='liso'}" @click="toggleBanda('liso')">Liso</button>
+    <template x-for="b in bandasComCount" :key="b.val">
+      <button class="chip"
+        :class="{on: filtros.banda===b.val, dim: resultados.length>0 && b.count===0 && filtros.banda!==b.val}"
+        @click="toggleBanda(b.val)">
+        <span x-text="b.label"></span>
+        <span class="chip-count" x-show="resultados.length>0 && b.count>0" x-text="b.count"></span>
+      </button>
+    </template>
   </div>
 
   <div class="rh" x-show="resultadosFiltrados.length&&!loading" x-cloak>
@@ -1379,6 +1393,22 @@ function foxApp() {
       { val: 'agricola',  label: 'Agrícola' },
       { val: 'industrial',label: 'Industrial' },
     ],
+    bandas: [
+      { val: 'borrachudo', label: 'Borrachudo' },
+      { val: 'liso',       label: 'Liso' },
+    ],
+    get categoriasComCount() {
+      return this.categorias.map(c => ({
+        ...c,
+        count: this.resultados.filter(p => p.categoria === c.val).length
+      }));
+    },
+    get bandasComCount() {
+      return this.bandas.map(b => ({
+        ...b,
+        count: this.resultados.filter(p => p.tipo_banda === b.val).length
+      }));
+    },
     acSugestoes: [],
     acAberto: false,
     acFocus: -1,
@@ -1601,22 +1631,23 @@ function foxApp() {
       this.resultadosFiltrados = r;
     },
 
-    async _buscarPorFiltro() {
+    // Busca na API usando os filtros ativos (categoria e/ou banda) + filial
+    // NÃO inclui medida — usada quando filtramos por dimensões independentes
+    async _buscarPorCategoriaBanda() {
       this.loading = true;
       this.pesquisado = true;
       this.paginaAtual = 0;
       let url = `${API}/busca?com_estoque=true&limite=${this.LIMITE}`;
-      if (this.busca.medida.trim()) url += `&medida=${encodeURIComponent(this.busca.medida.trim().toUpperCase())}`;
       if (this.filtros.categoria) url += `&categoria=${encodeURIComponent(this.filtros.categoria)}`;
-      if (this.filtros.banda) url += `&tipo_banda=${encodeURIComponent(this.filtros.banda)}`;
-      if (this.busca.filial) url += `&filial=${encodeURIComponent(this.busca.filial)}`;
+      if (this.filtros.banda)     url += `&tipo_banda=${encodeURIComponent(this.filtros.banda)}`;
+      if (this.busca.filial)      url += `&filial=${encodeURIComponent(this.busca.filial)}`;
       const labels = [];
       if (this.filtros.categoria) {
         const c = this.categorias.find(c => c.val === this.filtros.categoria);
         if (c) labels.push(c.label);
       }
       if (this.filtros.banda) labels.push(this.filtros.banda);
-      if (this.busca.medida.trim()) labels.push(this.busca.medida.trim().toUpperCase());
+      if (this.busca.filial) labels.push(this.filialCurto(this.busca.filial));
       this.buscaDesc = labels.join(' · ') || 'todos';
       try {
         const r = await fetch(url);
@@ -1635,12 +1666,54 @@ function foxApp() {
     },
 
     async toggleCategoria(val) {
-      this.filtros.categoria = this.filtros.categoria === val ? '' : val;
-      await this._buscarPorFiltro();
+      // Desselecionar
+      if (this.filtros.categoria === val) {
+        this.filtros.categoria = '';
+        // Se ainda há filtro de banda ativo, refaz busca por banda; senão restaura tudo
+        if (this.filtros.banda) {
+          await this._buscarPorCategoriaBanda();
+        } else {
+          this.resultadosFiltrados = [...this.resultados];
+        }
+        return;
+      }
+      this.filtros.categoria = val;
+      const temNaLista = this.resultados.some(p => p.categoria === val);
+      if (temNaLista && !this.filtros.banda) {
+        // Categoria existe nos resultados atuais → filtro client-side, sem flicker
+        this.aplicarFiltros();
+      } else if (temNaLista && this.filtros.banda) {
+        // Ambos os filtros têm resultados → client-side combinado
+        this.aplicarFiltros();
+      } else {
+        // Categoria não existe nos resultados atuais (ou lista vazia) → busca na API
+        // Limpa a medida pois é conflitante com a nova categoria
+        this.busca.medida = '';
+        await this._buscarPorCategoriaBanda();
+      }
     },
+
     async toggleBanda(val) {
-      this.filtros.banda = this.filtros.banda === val ? '' : val;
-      await this._buscarPorFiltro();
+      // Desselecionar
+      if (this.filtros.banda === val) {
+        this.filtros.banda = '';
+        if (this.filtros.categoria) {
+          await this._buscarPorCategoriaBanda();
+        } else {
+          this.resultadosFiltrados = [...this.resultados];
+        }
+        return;
+      }
+      this.filtros.banda = val;
+      const temNaLista = this.resultados.some(p => p.tipo_banda === val);
+      if (temNaLista) {
+        // Banda existe nos resultados → client-side
+        this.aplicarFiltros();
+      } else {
+        // Banda não existe nos resultados → busca na API (mantém categoria se ativa)
+        this.busca.medida = '';
+        await this._buscarPorCategoriaBanda();
+      }
     },
 
     async carregarMais() {
