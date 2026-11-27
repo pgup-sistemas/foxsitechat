@@ -31,14 +31,17 @@ OBJ_ESTAB = f"/gdc/md/{WS}/obj/1584"
 
 # Mapeamento de filial → element id (usado no filtro)
 FILIAIS = {
-    "MATRIZ":    "/gdc/md/{WS}/obj/1583/elements?id=1",
-    "ARIQUEMES": "/gdc/md/{WS}/obj/1583/elements?id=2",
-    "JI-PARANA": "/gdc/md/{WS}/obj/1583/elements?id=3",
-    "CACOAL":    "/gdc/md/{WS}/obj/1583/elements?id=4",
-    "C.AUTO PVH":"/gdc/md/{WS}/obj/1583/elements?id=5",
-    "C.AUTO VLH":"/gdc/md/{WS}/obj/1583/elements?id=6",
-    "PARINTINS": "/gdc/md/{WS}/obj/1583/elements?id=7",
-    "XAPURI":    "/gdc/md/{WS}/obj/1583/elements?id=8",
+    "MATRIZ":         "/gdc/md/{WS}/obj/1583/elements?id=1",
+    "ARIQUEMES":      "/gdc/md/{WS}/obj/1583/elements?id=2",
+    "JI-PARANA":      "/gdc/md/{WS}/obj/1583/elements?id=3",
+    "CACOAL":         "/gdc/md/{WS}/obj/1583/elements?id=4",
+    "C.AUTO PVH":     "/gdc/md/{WS}/obj/1583/elements?id=5",
+    "C.AUTO VLH":     "/gdc/md/{WS}/obj/1583/elements?id=6",
+    "PARINTINS":      "/gdc/md/{WS}/obj/1583/elements?id=7",
+    "XAPURI":         "/gdc/md/{WS}/obj/1583/elements?id=8",
+    # Guajará-Mirim: elemento ainda a confirmar — usar _descobrir_elements_filial
+    # para obter o ID correto: python extrair_estoque.py --filial "GUAJARA"
+    # "GUAJARA":     "/gdc/md/{WS}/obj/1583/elements?id=??",
 }
 
 OUT_DIR = Path(os.environ.get("FOX_CSV_DIR", str(Path(__file__).resolve().parent / "output")))

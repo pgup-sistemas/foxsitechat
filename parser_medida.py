@@ -256,9 +256,10 @@ def parse_item(nome: str) -> dict:
     if m:
         larg, perf, aro_s = int(m.group(1)), int(m.group(2)), float(m.group(3))
         # Diferencia 185/65R15 (car) de 295/80R22.5 (truck)
-        if aro_s <= 22 and larg >= 295:
-            pass  # cai no próximo bloco
-        elif aro_s <= 20 and larg <= 285:
+        # Pneus SUV/luxo chegam até aro 24 (Range Rover, BMW, etc.)
+        if aro_s <= 24 and larg >= 295:
+            pass  # cai no próximo bloco (truck)
+        elif aro_s <= 24 and larg <= 285:
             medida = f"{larg}/{perf}R{m.group(3)}"
             resultado.update({
                 "medida": medida,
@@ -568,6 +569,11 @@ CASOS_TESTE = [
     ("31X10.5R15 MISTO A/T+ X-TREK A/T 109S LT",        "31X10.5R15", "suv",        "misto"),
     ("33X12.5R18 MISTO A/T+ BRUTUS T/A LT 10PR TL 118Q","33X12.5R18", "suv",        "misto"),
     ("35X12.5R20 MUD FORZA M/T2 LT 6PR",                "35X12.5R20", "suv",        None),
+    # SUV aro 21-24 (antes classificados erroneamente como truck)
+    ("265/40R21 LISO SETULA S RACE 105Y XL",             "265/40R21",  "suv",        "liso"),
+    ("275/35R21 LISO 103Y XL",                           "275/35R21",  "suv",        "liso"),
+    ("255/45R22 LISO 107Y XL",                           "255/45R22",  "suv",        "liso"),
+    ("285/35R24 LISO ULTRA HIGH PERF 108W",              "285/35R24",  "suv",        "liso"),
 ]
 
 

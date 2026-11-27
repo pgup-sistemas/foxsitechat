@@ -40,9 +40,10 @@ SUFIXO_FILIAL = {
     "CACOAL":    "CACOAL",
     "CAUTO_PVH": "C.AUTO PVH",
     "CAUTO_VLH": "C.AUTO VLH",
-    "PARINTINS":  "PARINTINS",
+    "PARINTINS": "PARINTINS",
     "XAPURI":    "XAPURI",
-    "TODAS":     None,  # multi-filial — usa coluna Nome Estabelecimento
+    "GUAJARA":   "GUAJARA",   # Guajará-Mirim AM — a confirmar element ID no GoodData
+    "TODAS":     None,        # multi-filial — usa coluna Nome Estabelecimento
 }
 
 UF_POR_FILIAL = {
@@ -52,8 +53,9 @@ UF_POR_FILIAL = {
     "CACOAL":    "RO",
     "C.AUTO PVH":"RO",
     "C.AUTO VLH":"RO",
-    "PARINTINS":  "AM",
+    "PARINTINS": "AM",
     "XAPURI":    "AC",
+    "GUAJARA":   "AM",   # Guajará-Mirim, AM
     "MANAUS":    "AM",
 }
 
@@ -162,6 +164,17 @@ def carregar_csv_estoque(caminho: Path, conn, filial_fixo: str = None):
     ok = erro = 0
     cur = conn.cursor()
     t0 = time.time()
+
+    # Remove registros anteriores da mesma filial+data para evitar duplicação
+    # (proteção idempotente: se o CSV for recarregado, não triplica o estoque)
+    if filial_padrao:
+        cur.execute(
+            "DELETE FROM estoque WHERE filial=? AND data_extracao=?",
+            (filial_padrao, data_extracao)
+        )
+    else:
+        # multi-filial: limpeza feita linha a linha abaixo via INSERT OR REPLACE
+        pass
 
     with open(caminho, encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
