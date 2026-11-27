@@ -175,14 +175,19 @@ CREATE TABLE IF NOT EXISTS extracao_log (
 
 # Filiais iniciais
 FILIAIS_INICIAIS = [
-    ("MATRIZ",    "Fox Pneus Matriz",       "AM", "Manaus",     None),
-    ("ARIQUEMES", "Fox Pneus Ariquemes",    "RO", "Ariquemes",  None),
-    ("JI-PARANA", "Fox Pneus Ji-Paraná",   "RO", "Ji-Paraná",  None),
-    ("CACOAL",    "Fox Pneus Cacoal",       "RO", "Cacoal",     None),
-    ("C.AUTO PVH","Center Auto PVH",      "RO", "Porto Velho", None),
-    ("C.AUTO VLH","Center Auto Vilhena",  "RO", "Vilhena",    None),
-    ("PARINTINS",  "Fox Pneus Parintins",   "AM", "Parintins",  None),
-    ("XAPURI",     "Fox Pneus Xapuri",      "AC", "Xapuri",     None),
+    ("MATRIZ",       "Fox Pneus Matriz",              "AM", "Manaus",      None),
+    ("ARIQUEMES",    "Fox Pneus Ariquemes",            "RO", "Ariquemes",   None),
+    ("JI-PARANA",    "Fox Pneus Ji-Paraná",            "RO", "Ji-Paraná",   None),
+    ("CACOAL",       "Fox Pneus Cacoal",               "RO", "Cacoal",      None),
+    ("C.AUTO PVH",   "Center Auto PVH",                "RO", "Porto Velho", None),
+    ("PVH-JT",       "Fox Pneus Porto Velho JT",       "RO", "Porto Velho", None),
+    ("NACOES-UNIDAS","Fox Pneus Nações Unidas",        "RO", "Porto Velho", None),
+    ("RECAPAGEM",    "Fox Pneus Recapagem",             "RO", "Porto Velho", None),
+    ("C.AUTO VLH",   "Center Auto Vilhena",             "RO", "Vilhena",     None),
+    ("VLH-CC",       "Fox Pneus Vilhena Carros/Cam.",   "RO", "Vilhena",     None),
+    ("RIO-BRANCO",   "Fox Pneus Rio Branco",            "AC", "Rio Branco",  None),
+    ("PARINTINS",    "Fox Pneus Parintins",             "AM", "Parintins",   None),
+    ("XAPURI",       "Fox Pneus Xapuri",                "AC", "Xapuri",      None),
 ]
 
 
@@ -193,7 +198,7 @@ CONFIG_PADRAO = [
     ("empresa_email",       "contato@redefox.com.br",              "E-mail de contato"),
     ("empresa_site",        "https://catalogo.redefox.com.br",     "URL do site/catálogo"),
     ("empresa_slogan",      "Pneus em RO, AM e AC",               "Slogan exibido no site e e-mails"),
-    ("empresa_filiais",     "Porto Velho · Ji-Paraná · Ariquemes · Cacoal · Vilhena · Manaus · Parintins · Xapuri",
+    ("empresa_filiais",     "Porto Velho · Ji-Paraná · Ariquemes · Cacoal · Vilhena · Rio Branco · Manaus · Parintins · Xapuri",
                                                                    "Filiais listadas nos e-mails"),
     ("email_boas_vindas_ativo", "1",                               "Enviar e-mail de boas-vindas ao lead (1=sim, 0=não)"),
 ]

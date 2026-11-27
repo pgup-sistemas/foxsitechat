@@ -179,12 +179,19 @@ def sitemap():
 
     base = "https://foxsitechat.onrender.com"
     today = date.today().isoformat()
-    filiais = ["porto-velho", "manaus", "ji-parana", "ariquemes", "cacoal", "vilhena", "parintins", "xapuri"]
+
+    from database import get_conn as _gc, DB_PATH as _dbp
+    _c2 = _gc(_dbp)
+    filiais_db = [r[0] for r in _c2.execute(
+        "SELECT codigo FROM filial WHERE ativa=1 ORDER BY uf, nome_display"
+    ).fetchall()]
+    _c2.close()
+    filiais_slugs = [f.lower().replace(" ", "-") for f in filiais_db]
 
     urls = [
         f"  <url><loc>{base}/</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>",
     ]
-    for filial in filiais:
+    for filial in filiais_slugs:
         urls.append(f"  <url><loc>{base}/?filial={filial}</loc><lastmod>{today}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>")
     for medida in medidas:
         import urllib.parse
@@ -760,6 +767,42 @@ def top_buscas(dias: int = Query(7, le=30)):
     conn.close()
     return {"top": rows, "dias": dias}
 
+
+@app.get("/api/top-buscas-por-cidade", tags=["Analytics"])
+def top_buscas_por_cidade(
+    dias: int = Query(30, le=365, description="Janela de dias"),
+    limite_cidades: int = Query(10, le=50, description="Número máximo de cidades"),
+    limite_termos: int = Query(5, le=20, description="Termos por cidade"),
+):
+    """
+    Retorna as medidas mais buscadas agrupadas por cidade (IP).
+    Pensado para integração com fox-seo-engine — sem token, dados públicos.
+    """
+    conn = _conn()
+    desde = f"datetime('now', '-{dias} days')"
+
+    cidades = [r[0] for r in conn.execute(f"""
+        SELECT cidade_ip FROM eventos
+        WHERE tipo='busca' AND cidade_ip IS NOT NULL AND medida IS NOT NULL
+          AND criado_em >= {desde}
+        GROUP BY cidade_ip ORDER BY COUNT(*) DESC LIMIT ?
+    """, (limite_cidades,)).fetchall()]
+
+    resultado = []
+    for cidade in cidades:
+        termos = _rows_to_list(conn.execute(f"""
+            SELECT medida, COUNT(*) as total, AVG(resultados) as media_resultados
+            FROM eventos
+            WHERE tipo='busca' AND cidade_ip = ? AND medida IS NOT NULL
+              AND criado_em >= {desde}
+            GROUP BY medida ORDER BY total DESC LIMIT ?
+        """, (cidade, limite_termos)).fetchall())
+        resultado.append({"cidade": cidade, "top_medidas": termos})
+
+    conn.close()
+    return {"dias": dias, "cidades": resultado}
+
+
 @app.post("/admin/nurture", tags=["Marketing"])
 def disparar_nurture(token: str = Query(...)):
     """
@@ -1063,14 +1106,19 @@ def chat_status():
 
 
 _FILIAL_NOME = {
-    "MATRIZ": "Fox Pneus Matriz (Manaus)",
-    "ARIQUEMES": "Fox Pneus Ariquemes",
-    "JI-PARANA": "Fox Pneus Ji-Paraná",
-    "CACOAL": "Fox Pneus Cacoal",
-    "C.AUTO PVH": "Center Auto PVH",
-    "C.AUTO VLH": "Center Auto Vilhena",
-    "PARINTINS": "Fox Pneus Parintins",
-    "XAPURI": "Fox Pneus Xapuri",
+    "MATRIZ":        "Fox Pneus Matriz (Manaus)",
+    "ARIQUEMES":     "Fox Pneus Ariquemes",
+    "JI-PARANA":     "Fox Pneus Ji-Paraná",
+    "CACOAL":        "Fox Pneus Cacoal",
+    "C.AUTO PVH":    "Center Auto PVH",
+    "PVH-JT":        "Fox Pneus Porto Velho JT",
+    "NACOES-UNIDAS": "Fox Pneus Nações Unidas",
+    "RECAPAGEM":     "Fox Pneus Recapagem",
+    "C.AUTO VLH":    "Center Auto Vilhena",
+    "VLH-CC":        "Fox Pneus Vilhena Carros/Cam.",
+    "RIO-BRANCO":    "Fox Pneus Rio Branco",
+    "PARINTINS":     "Fox Pneus Parintins",
+    "XAPURI":        "Fox Pneus Xapuri",
 }
 
 def _resumo_natural(intencao: dict, ctx: dict) -> str:
