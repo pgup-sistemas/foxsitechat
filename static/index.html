@@ -1720,7 +1720,9 @@ function foxApp() {
       this.paginaAtual++;
       const medida = this.busca.medida.trim().toUpperCase();
       let url = `${API}/busca?medida=${encodeURIComponent(medida)}&limite=${this.LIMITE}&offset=${this.paginaAtual * this.LIMITE}&com_estoque=true`;
-      if (this.busca.filial) url += `&filial=${encodeURIComponent(this.busca.filial)}`;
+      if (this.busca.filial)      url += `&filial=${encodeURIComponent(this.busca.filial)}`;
+      if (this.filtros.categoria) url += `&categoria=${encodeURIComponent(this.filtros.categoria)}`;
+      if (this.filtros.banda)     url += `&tipo_banda=${encodeURIComponent(this.filtros.banda)}`;
       try {
         const r = await fetch(url);
         const d = await r.json();
