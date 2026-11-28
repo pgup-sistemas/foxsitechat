@@ -45,6 +45,10 @@ SUFIXO_FILIAL = {
     "GUAJARA":   "GUAJARA",   # Guajará-Mirim AM
     "FOX-GM":    "GUAJARA",   # nome no GoodData: FOX-GM → filial GUAJARA
     "TODAS":     None,        # multi-filial — usa coluna Nome Estabelecimento
+    # Truck por UF (report 960879) — agrupados por estado, não por filial
+    "TRUCK-RO":  "TRUCK-RO",
+    "TRUCK-AM":  "TRUCK-AM",
+    "TRUCK-AC":  "TRUCK-AC",
 }
 
 UF_POR_FILIAL = {
@@ -58,6 +62,10 @@ UF_POR_FILIAL = {
     "XAPURI":    "AC",
     "GUAJARA":   "AM",   # Guajará-Mirim, AM
     "MANAUS":    "AM",
+    # Truck por UF — a UF já está no nome da filial
+    "TRUCK-RO":  "RO",
+    "TRUCK-AM":  "AM",
+    "TRUCK-AC":  "AC",
 }
 
 

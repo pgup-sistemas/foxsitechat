@@ -271,6 +271,72 @@ def _extrair_com_gd(gd, report_id, filial=None, todas_filiais=False):
         sys.exit(1)
 
 
+def extrair_truck_por_uf(report_id=960879):
+    """Extrai pneus truck do report 960879 (Estoque para cotacoes) por UF.
+
+    O report tem: Cód Fabricação, Cód Item, Item, UF Estabelecimento, Estoque total Sugestão
+    Filtra apenas itens com categoria='truck' e gera um CSV por UF:
+      estoque_TRUCK-RO_<data>.csv, estoque_TRUCK-AM_<data>.csv, etc.
+    """
+    from parser_medida import parse_item
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    email, senha = _carregar_credenciais()
+    print(f"\n{'='*55}")
+    print(f"  FOX Analytics Engine — Extração Truck por UF")
+    print(f"  Report: obj/{report_id}")
+    print(f"  Data:   {date.today().strftime('%d/%m/%Y')}")
+    print(f"{'='*55}\n")
+    gd = GoodData()
+    print("  Autenticando no GoodData...", end=" ", flush=True)
+    gd.login(email, senha)
+    print("ok")
+    print(f"  Exportando report obj/{report_id}...", end=" ", flush=True)
+    report_uri = f"/gdc/md/{WS}/obj/{report_id}"
+    s, data = gd.export(report_uri)
+    if s != 200 or not isinstance(data, bytes):
+        print(f"\n  ERRO HTTP {s}: {str(data)[:200]}")
+        sys.exit(1)
+    text = data.decode("utf-8-sig", errors="replace")
+    linhas_total = max(0, text.count("\n") - 1)
+    print(f"ok  {linhas_total:,} linhas totais")
+
+    # Agrupa por UF, mantém só truck
+    por_uf = {}
+    por_uf_all = {}
+    n_truck = n_total = 0
+    for row in csv.DictReader(io.StringIO(text)):
+        n_total += 1
+        nome = (row.get("Item") or "").strip()
+        uf = (row.get("UF Estabelecimento") or "").strip().upper()
+        if not nome or not uf:
+            continue
+        por_uf_all.setdefault(uf, []).append(row)
+        p = parse_item(nome)
+        if (p.get("categoria") or "") in ("truck", "agro"):
+            por_uf.setdefault(uf, []).append(row)
+            n_truck += 1
+
+    print(f"  Truck/agro: {n_truck:,} de {n_total:,} linhas")
+    print(f"  UFs encontradas: {sorted(por_uf.keys())}")
+
+    paths = []
+    data_str = date.today().strftime("%Y%m%d")
+    fieldnames = ["Cód Fabricação", "Cód Item", "Item", "UF Estabelecimento", "Estoque total Sugestão"]
+    for uf, rows in sorted(por_uf.items()):
+        sufixo = f"TRUCK-{uf}"
+        nome_arq = f"estoque_{sufixo}_{data_str}.csv"
+        out_path = OUT_DIR / nome_arq
+        buf = io.StringIO()
+        w = csv.DictWriter(buf, fieldnames=fieldnames, quoting=csv.QUOTE_ALL, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(rows)
+        out_path.write_bytes(buf.getvalue().encode("utf-8"))
+        print(f"  Salvo: {out_path.name}  ({len(rows):,} itens truck)")
+        paths.append(out_path)
+    return paths
+
+
 def _listar_filiais_gd():
     """Baixa o relatório completo e lista todos os nomes de estabelecimento distintos."""
     email, senha = _carregar_credenciais()
@@ -307,6 +373,7 @@ def main():
     cada         = False
     listar       = False
 
+    truck = False
     for i, arg in enumerate(sys.argv[1:]):
         if arg == "--filial" and i + 2 <= len(sys.argv) - 1:
             filial = sys.argv[i + 2]
@@ -319,9 +386,15 @@ def main():
             cada = True
         elif arg == "--listar-filiais":
             listar = True
+        elif arg == "--truck":
+            truck = True
 
     if listar:
         _listar_filiais_gd()
+        return
+
+    if truck:
+        extrair_truck_por_uf()
         return
 
     if cada:
