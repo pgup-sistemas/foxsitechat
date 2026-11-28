@@ -1584,13 +1584,17 @@ function foxApp() {
         const r = await fetch(`${API}/veiculo?modelo=${v}`);
         const d = await r.json();
         if (d.medidas && d.medidas.length) {
-          // Busca produtos para cada medida
-          const promises = d.medidas.slice(0, 3).map(m =>
-            fetch(`${API}/busca?medida=${encodeURIComponent(m)}&limite=6&com_estoque=true`).then(r => r.json())
+          // Deduplicar medidas antes de buscar (API pode retornar duplicatas)
+          const medidasUnicas = [...new Set(d.medidas)].slice(0, 5);
+          const promises = medidasUnicas.map(m =>
+            fetch(`${API}/busca?medida=${encodeURIComponent(m)}&limite=8&com_estoque=true`).then(r => r.json())
           );
           const results = await Promise.all(promises);
           const todos = results.flatMap(r => r.produtos || r);
-          this.resultados = await this.enriquecerFiliais(todos);
+          // Deduplicar por cod_item para evitar chaves duplicadas no x-for
+          const vistos = new Set();
+          const unicos = todos.filter(p => { if (vistos.has(p.cod_item)) return false; vistos.add(p.cod_item); return true; });
+          this.resultados = await this.enriquecerFiliais(unicos);
         } else {
           this.resultados = [];
         }
