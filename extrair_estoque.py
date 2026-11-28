@@ -39,9 +39,9 @@ FILIAIS = {
     "C.AUTO VLH":     "/gdc/md/{WS}/obj/1583/elements?id=6",
     "PARINTINS":      "/gdc/md/{WS}/obj/1583/elements?id=7",
     "XAPURI":         "/gdc/md/{WS}/obj/1583/elements?id=8",
-    # Guajará-Mirim: elemento ainda a confirmar — usar _descobrir_elements_filial
-    # para obter o ID correto: python extrair_estoque.py --filial "GUAJARA"
-    # "GUAJARA":     "/gdc/md/{WS}/obj/1583/elements?id=??",
+    # Guajará-Mirim: nome no GoodData = "FOX-GM" (elemento ainda a confirmar)
+    # Para descobrir o ID: python extrair_estoque.py --filial "FOX-GM"
+    # "FOX-GM":      "/gdc/md/{WS}/obj/1583/elements?id=??",
 }
 
 OUT_DIR = Path(os.environ.get("FOX_CSV_DIR", str(Path(__file__).resolve().parent / "output")))
@@ -271,11 +271,41 @@ def _extrair_com_gd(gd, report_id, filial=None, todas_filiais=False):
         sys.exit(1)
 
 
+def _listar_filiais_gd():
+    """Baixa o relatório completo e lista todos os nomes de estabelecimento distintos."""
+    email, senha = _carregar_credenciais()
+    gd = GoodData()
+    print("  Autenticando no GoodData...", end=" ", flush=True)
+    gd.login(email, senha)
+    print("ok")
+    print("  Baixando relatório completo para listar filiais...", end=" ", flush=True)
+    report_uri = f"/gdc/md/{WS}/obj/916024"
+    s, data = gd.export(report_uri)
+    if s != 200 or not isinstance(data, bytes):
+        print(f"ERRO {s}")
+        return
+    text = data.decode("utf-8-sig", errors="replace")
+    import csv as _csv, io as _io
+    reader = _csv.DictReader(_io.StringIO(text))
+    rows = list(reader)
+    fieldnames = reader.fieldnames or []
+    col = next((c for c in fieldnames if "estabelecimento" in c.lower() or "loja" in c.lower()), None)
+    print(f"ok  ({len(rows):,} linhas)")
+    if not col:
+        print("  Colunas:", fieldnames)
+        return
+    vals = sorted(set(r.get(col, "").strip() for r in rows if r.get(col, "").strip()))
+    print(f"\n  Filiais no GoodData (coluna '{col}'):")
+    for v in vals:
+        print(f"    {v!r}")
+
+
 def main():
     report_id    = 916024   # Lista de Estoques (padrão)
     filial       = "MATRIZ"
     todas        = False
     cada         = False
+    listar       = False
 
     for i, arg in enumerate(sys.argv[1:]):
         if arg == "--filial" and i + 2 <= len(sys.argv) - 1:
@@ -287,6 +317,12 @@ def main():
             filial = None
         elif arg == "--cada-filial":
             cada = True
+        elif arg == "--listar-filiais":
+            listar = True
+
+    if listar:
+        _listar_filiais_gd()
+        return
 
     if cada:
         email, senha = _carregar_credenciais()

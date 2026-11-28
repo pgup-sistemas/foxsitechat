@@ -42,7 +42,8 @@ SUFIXO_FILIAL = {
     "CAUTO_VLH": "C.AUTO VLH",
     "PARINTINS": "PARINTINS",
     "XAPURI":    "XAPURI",
-    "GUAJARA":   "GUAJARA",   # Guajará-Mirim AM — a confirmar element ID no GoodData
+    "GUAJARA":   "GUAJARA",   # Guajará-Mirim AM
+    "FOX-GM":    "GUAJARA",   # nome no GoodData: FOX-GM → filial GUAJARA
     "TODAS":     None,        # multi-filial — usa coluna Nome Estabelecimento
 }
 
