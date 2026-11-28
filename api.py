@@ -1717,14 +1717,24 @@ def _rodar_atualizacao():
         # Garante que o diretório de CSV existe
         Path(csv_dir).mkdir(parents=True, exist_ok=True)
 
+        env_gd = {**os.environ, "FOX_GD_EMAIL": gd_email, "FOX_GD_SENHA": gd_senha,
+                  "FOX_CSV_DIR": csv_dir}
+
+        # 1) Extrai car/suv — report 916024, todas as filiais
         extrator = BASE_DIR / "extrair_estoque.py"
-        _job_status["log"] = "Extraindo dados do GoodData..."
-        result = subprocess.run(
-            [sys.executable, str(extrator), "--todas-filiais", "--dir", csv_dir],
-            capture_output=True, text=True, timeout=600,
-            env={**os.environ, "FOX_GD_EMAIL": gd_email, "FOX_GD_SENHA": gd_senha},
+        _job_status["log"] = "Extraindo car/suv (report 916024)..."
+        r1 = subprocess.run(
+            [sys.executable, str(extrator), "--todas-filiais"],
+            capture_output=True, text=True, timeout=600, env=env_gd,
         )
-        log_ext = result.stdout + result.stderr
+
+        # 2) Extrai truck por UF — report 960879
+        _job_status["log"] = "Extraindo truck (report 960879)..."
+        r2 = subprocess.run(
+            [sys.executable, str(extrator), "--truck"],
+            capture_output=True, text=True, timeout=300, env=env_gd,
+        )
+        log_ext = r1.stdout + r1.stderr + "\n" + r2.stdout + r2.stderr
 
         _job_status["log"] = "Carregando CSVs no banco..."
         from carregar_estoque import carregar_tudo as _carregar
